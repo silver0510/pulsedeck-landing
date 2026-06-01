@@ -1,0 +1,1652 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>PulseDeck — your past clients are already a pipeline</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Sora:wght@400;500;600;700&family=Inter:wght@400;500;600&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      :root {
+        --ink: #1a1d21;
+        --ink-soft: #52575e;
+        --ink-faint: #888e96;
+        --bg: #f7f5f2;
+        --panel: #ffffff;
+        --dark: #15181c;
+        --accent: #e8623a;
+        --accent-deep: #c84a26;
+        --teal: #1aa085;
+        --line: #e6e3de;
+        --line-d: rgba(255, 255, 255, 0.1);
+        --display: "Sora", system-ui, sans-serif;
+        --body: "Inter", system-ui, sans-serif;
+      }
+      * {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
+      html {
+        scroll-behavior: smooth;
+      }
+      body {
+        font-family: var(--body);
+        background: var(--bg);
+        color: var(--ink);
+        line-height: 1.6;
+        -webkit-font-smoothing: antialiased;
+        overflow-x: hidden;
+      }
+
+      nav {
+        display: flex;
+        align-items: center;
+        padding: 20px 36px;
+        position: fixed;
+        top: 0;
+        left: 0;
+        right: 0;
+        z-index: 50;
+      }
+      nav .logo {
+        color: #fff;
+        transition: color 0.3s;
+      }
+      /* past the dark phone section, logo sits over light content → switch to dark text */
+      nav.scrolled .logo {
+        color: var(--ink);
+      }
+      .logo {
+        font-family: var(--display);
+        font-weight: 700;
+        font-size: 20px;
+        display: flex;
+        align-items: center;
+        gap: 9px;
+      }
+      .logo .dot {
+        width: 11px;
+        height: 11px;
+        border-radius: 50%;
+        background: var(--accent);
+      }
+      .nav-cta {
+        font-size: 14px;
+        font-weight: 600;
+        color: #fff;
+        text-decoration: none;
+        background: var(--dark);
+        padding: 10px 18px;
+        border-radius: 9px;
+      }
+
+      /* ---- SPLIT LAYOUT ---- */
+      .split {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        align-items: start;
+      }
+
+      /* left: sticky app — pinned at the very top, fills the viewport, so it's locked from the first pixel of scroll */
+      .left {
+        position: sticky;
+        top: 0;
+        height: 100vh;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: var(--dark);
+        overflow: hidden;
+      }
+      .left::before {
+        content: "";
+        position: absolute;
+        width: 480px;
+        height: 480px;
+        border-radius: 50%;
+        background: radial-gradient(
+          circle,
+          rgba(232, 98, 58, 0.3),
+          transparent 65%
+        );
+        filter: blur(40px);
+        top: -100px;
+        right: -120px;
+      }
+      .phone {
+        position: relative;
+        width: 324px;
+        z-index: 1;
+      }
+      .phone-body {
+        background: #000;
+        border-radius: 46px;
+        padding: 12px;
+        box-shadow:
+          0 40px 90px -30px rgba(0, 0, 0, 0.7),
+          0 0 0 1px rgba(255, 255, 255, 0.08);
+      }
+      .phone-screen {
+        background: var(--bg);
+        border-radius: 34px;
+        overflow: hidden;
+        height: 620px;
+        position: relative;
+      }
+      .notch {
+        position: absolute;
+        top: 0;
+        left: 50%;
+        transform: translateX(-50%);
+        width: 120px;
+        height: 26px;
+        background: #000;
+        border-radius: 0 0 16px 16px;
+        z-index: 8;
+      }
+      .ps-top {
+        padding: 34px 20px 4px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+      }
+      .ps-top .ttl {
+        font-family: var(--display);
+        font-weight: 600;
+        font-size: 17px;
+      }
+      .ps-top .dotmenu {
+        color: var(--ink-faint);
+      }
+      .ps-sub {
+        padding: 0 20px 12px;
+        font-size: 11.5px;
+        color: var(--ink-faint);
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        transition: opacity 0.3s;
+      }
+      .ps-sub .spark {
+        color: var(--accent);
+      }
+      .ps-sub.hide {
+        opacity: 0;
+      }
+
+      /* the three swappable scenes — start below ps-top + ps-sub so cards never crowd the title */
+      .scene {
+        position: absolute;
+        left: 0;
+        right: 0;
+        top: 88px;
+        bottom: 0;
+        padding: 0 4px 96px;
+        opacity: 0;
+        transform: translateY(14px);
+        transition:
+          opacity 0.5s,
+          transform 0.5s;
+        pointer-events: none;
+      }
+      .scene.on {
+        opacity: 1;
+        transform: none;
+        pointer-events: auto;
+      }
+      .ps-card {
+        background: var(--panel);
+        margin: 0 16px 12px;
+        border: 1px solid var(--line);
+        border-radius: 16px;
+        padding: 15px;
+        box-shadow: 0 4px 14px -8px rgba(26, 29, 33, 0.2);
+      }
+      .ps-label {
+        font-size: 11px;
+        font-weight: 700;
+        letter-spacing: 0.05em;
+        text-transform: uppercase;
+        color: var(--accent);
+        margin-bottom: 8px;
+      }
+      .ps-quote {
+        font-size: 13.5px;
+        color: var(--ink);
+        line-height: 1.5;
+      }
+      .ps-tags {
+        display: flex;
+        gap: 6px;
+        flex-wrap: wrap;
+        margin-top: 12px;
+      }
+      .ps-tag {
+        font-size: 11px;
+        font-weight: 600;
+        background: rgba(232, 98, 58, 0.1);
+        color: var(--accent-deep);
+        padding: 4px 9px;
+        border-radius: 7px;
+      }
+      .ps-mini {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        position: relative;
+      }
+      .ps-mini .pin {
+        width: 30px;
+        height: 30px;
+        border-radius: 8px;
+        background: rgba(26, 160, 133, 0.12);
+        color: var(--teal);
+        display: grid;
+        place-items: center;
+        font-size: 14px;
+        flex-shrink: 0;
+      }
+      .ps-mini .txt {
+        font-size: 12.5px;
+        color: var(--ink-soft);
+        padding-right: 48px;
+      }
+      .ps-mini .txt b {
+        display: block;
+        color: var(--ink);
+        font-size: 13px;
+        font-weight: 700;
+      }
+      .auto {
+        position: absolute;
+        top: 13px;
+        right: 13px;
+        font-size: 9px;
+        font-weight: 700;
+        letter-spacing: 0.05em;
+        text-transform: uppercase;
+        color: var(--teal);
+        background: rgba(26, 160, 133, 0.12);
+        padding: 3px 7px;
+        border-radius: 5px;
+      }
+      .voice {
+        position: absolute;
+        left: 16px;
+        right: 16px;
+        bottom: 18px;
+        background: #000;
+        border-radius: 16px;
+        padding: 14px 17px;
+        display: flex;
+        align-items: center;
+        gap: 12px;
+      }
+      .voice .vlabel {
+        position: absolute;
+        left: 17px;
+        top: -23px;
+        font-size: 10.5px;
+        color: var(--ink-faint);
+        font-weight: 600;
+      }
+      .voice .rec {
+        width: 38px;
+        height: 38px;
+        border-radius: 50%;
+        background: var(--accent);
+        flex-shrink: 0;
+        display: grid;
+        place-items: center;
+        animation: ring 2s ease-out infinite;
+      }
+      .voice .rec::after {
+        content: "";
+        width: 13px;
+        height: 13px;
+        background: #fff;
+        border-radius: 3px;
+      }
+      .wave {
+        display: flex;
+        align-items: center;
+        gap: 3px;
+        height: 28px;
+        flex: 1;
+      }
+      .wave span {
+        width: 3px;
+        border-radius: 3px;
+        background: #f5a98e;
+        animation: wv 1.1s ease-in-out infinite;
+      }
+      .wave span:nth-child(2n) {
+        background: #6fd0bd;
+      }
+      @keyframes wv {
+        0%,
+        100% {
+          height: 5px;
+        }
+        50% {
+          height: 24px;
+        }
+      }
+      @keyframes ring {
+        0% {
+          box-shadow: 0 0 0 0 rgba(232, 98, 58, 0.4);
+        }
+        70% {
+          box-shadow: 0 0 0 12px rgba(232, 98, 58, 0);
+        }
+        100% {
+          box-shadow: 0 0 0 0 rgba(232, 98, 58, 0);
+        }
+      }
+      /* today scene */
+      .trow {
+        display: flex;
+        align-items: center;
+        gap: 11px;
+        background: var(--panel);
+        border: 1px solid var(--line);
+        border-radius: 13px;
+        padding: 11px 13px;
+        margin: 0 16px 9px;
+      }
+      .trow .av {
+        width: 34px;
+        height: 34px;
+        border-radius: 9px;
+        flex-shrink: 0;
+        display: grid;
+        place-items: center;
+        font-family: var(--display);
+        font-weight: 700;
+        font-size: 12px;
+        color: #fff;
+        overflow: hidden;
+      }
+      .trow .info {
+        flex: 1;
+        min-width: 0;
+      }
+      .trow .nm {
+        font-weight: 600;
+        font-size: 13px;
+      }
+      .trow .why {
+        font-size: 11.5px;
+        color: var(--ink-faint);
+      }
+      /* portrait photos sit inside the avatar boxes (fallback bg colour shows if the image fails) */
+      .av img,
+      .ct-head .av img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        display: block;
+      }
+      .rtag {
+        font-size: 10px;
+        font-weight: 700;
+        padding: 3px 8px;
+        border-radius: 6px;
+        white-space: nowrap;
+      }
+      .rtag.ctx {
+        background: rgba(232, 98, 58, 0.12);
+        color: var(--accent-deep);
+      }
+      .rtag.time {
+        background: var(--bg);
+        color: var(--ink-faint);
+      }
+      .scene-head {
+        margin: 0 16px 12px;
+        font-family: var(--display);
+        font-weight: 600;
+        font-size: 15px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+      }
+      .scene-head .c {
+        font-size: 11px;
+        font-weight: 700;
+        background: var(--accent);
+        color: #fff;
+        padding: 4px 10px;
+        border-radius: 100px;
+      }
+
+      /* contact-detail header — note is captured inside one contact, so it always attaches to the right person */
+      .ct-head {
+        display: flex;
+        align-items: center;
+        gap: 11px;
+        margin: 0 16px 12px;
+        padding-bottom: 13px;
+        border-bottom: 1px solid var(--line);
+      }
+      .ct-head .who b {
+        margin-bottom: 1px;
+      }
+      .ct-head .av {
+        width: 42px;
+        height: 42px;
+        border-radius: 12px;
+        flex-shrink: 0;
+        display: grid;
+        place-items: center;
+        font-family: var(--display);
+        font-weight: 700;
+        font-size: 15px;
+        color: #fff;
+        background: var(--accent);
+        overflow: hidden;
+      }
+      .ct-head .who {
+        flex: 1;
+        min-width: 0;
+      }
+      .ct-head .who b {
+        font-family: var(--display);
+        font-weight: 700;
+        font-size: 16px;
+        display: block;
+      }
+      .ct-head .who span {
+        font-size: 11.5px;
+        color: var(--ink-faint);
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        display: block;
+      }
+      .ct-head .vip {
+        font-size: 10px;
+        font-weight: 700;
+        letter-spacing: 0.04em;
+        text-transform: uppercase;
+        color: #fff;
+        background: var(--accent);
+        padding: 3px 8px;
+        border-radius: 100px;
+      }
+
+      /* onboarding scene (day one) */
+      .onb-banner {
+        margin: 0 16px 12px;
+        background: rgba(232, 98, 58, 0.1);
+        border: 1px solid rgba(232, 98, 58, 0.25);
+        border-radius: 13px;
+        padding: 13px 15px;
+      }
+      .onb-banner .big {
+        font-family: var(--display);
+        font-weight: 700;
+        font-size: 18px;
+        color: var(--accent-deep);
+        line-height: 1.1;
+        white-space: nowrap;
+      }
+      .onb-banner .small {
+        font-size: 12px;
+        color: var(--ink-soft);
+        margin-top: 4px;
+      }
+      .onb-note {
+        font-size: 12px;
+        color: var(--ink-faint);
+        text-align: center;
+        margin: 14px 16px 0;
+        line-height: 1.4;
+      }
+
+      /* typing caret for the transcribed line */
+      .ps-quote.typing::after {
+        content: "|";
+        color: var(--accent);
+        font-weight: 400;
+        animation: caret 0.9s steps(1) infinite;
+      }
+      @keyframes caret {
+        0%,
+        50% {
+          opacity: 1;
+        }
+        51%,
+        100% {
+          opacity: 0;
+        }
+      }
+      /* tags/extracted cards reveal slightly after the line "finishes" */
+      .reveal {
+        opacity: 0;
+        transform: translateY(8px);
+        transition:
+          opacity 0.45s ease,
+          transform 0.45s ease;
+      }
+      .scene.on .reveal.show {
+        opacity: 1;
+        transform: none;
+      }
+
+      /* right: scrolling content */
+      .right {
+        padding: 0 0 80px;
+      }
+      .panel-intro {
+        min-height: 100vh;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        padding: 80px 56px;
+      }
+      .eyebrow {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        font-size: 12.5px;
+        font-weight: 600;
+        letter-spacing: 0.04em;
+        text-transform: uppercase;
+        color: var(--accent);
+        margin-bottom: 22px;
+        width: fit-content;
+      }
+      .eyebrow .pulse {
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background: var(--accent);
+        animation: blink 2s ease-in-out infinite;
+      }
+      .panel-intro h1 {
+        font-family: var(--display);
+        font-weight: 700;
+        font-size: clamp(34px, 3.6vw, 52px);
+        line-height: 1.06;
+        letter-spacing: -0.03em;
+        margin-bottom: 20px;
+      }
+      .panel-intro h1 em {
+        font-style: normal;
+        color: var(--accent);
+      }
+      .panel-intro .sub {
+        font-size: 18px;
+        color: var(--ink-soft);
+        max-width: 44ch;
+        margin-bottom: 28px;
+      }
+      .signup {
+        display: flex;
+        gap: 10px;
+        max-width: 440px;
+        flex-wrap: wrap;
+      }
+      .signup input {
+        font-family: var(--body);
+        font-size: 15px;
+        padding: 14px 16px;
+        border: 1px solid var(--line);
+        border-radius: 11px;
+        background: var(--panel);
+        color: var(--ink);
+        flex: 1;
+        min-width: 150px;
+      }
+      .signup input:focus {
+        outline: none;
+        border-color: var(--accent);
+        box-shadow: 0 0 0 3px rgba(232, 98, 58, 0.15);
+      }
+      .signup button {
+        font-family: var(--display);
+        font-size: 15px;
+        font-weight: 600;
+        padding: 14px 24px;
+        border: none;
+        border-radius: 11px;
+        background: var(--accent);
+        color: #fff;
+        cursor: pointer;
+        white-space: nowrap;
+      }
+      .signup button:hover {
+        background: var(--accent-deep);
+      }
+      .form-msg {
+        font-size: 14px;
+        font-weight: 500;
+        margin-top: 14px;
+        min-height: 18px;
+      }
+      .form-msg.ok {
+        color: var(--teal);
+      }
+      .form-msg.err {
+        color: var(--accent-deep);
+      }
+      .form-note {
+        font-size: 13px;
+        color: var(--ink-faint);
+        margin-top: 13px;
+      }
+
+      .step {
+        min-height: 90vh;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        padding: 60px 56px;
+        border-top: 1px solid var(--line);
+      }
+      .step .num {
+        font-family: var(--display);
+        font-size: 13px;
+        font-weight: 700;
+        color: #fff;
+        background: var(--accent);
+        width: 34px;
+        height: 34px;
+        border-radius: 9px;
+        display: grid;
+        place-items: center;
+        margin-bottom: 18px;
+      }
+      .step .tag {
+        font-size: 12px;
+        font-weight: 700;
+        letter-spacing: 0.06em;
+        text-transform: uppercase;
+        color: var(--accent);
+        margin-bottom: 12px;
+      }
+      .step h2 {
+        font-family: var(--display);
+        font-weight: 700;
+        font-size: clamp(26px, 2.6vw, 36px);
+        line-height: 1.12;
+        letter-spacing: -0.02em;
+        margin-bottom: 14px;
+        max-width: 18ch;
+      }
+      .step p {
+        font-size: 17px;
+        color: var(--ink-soft);
+        max-width: 46ch;
+      }
+      .step p strong {
+        color: var(--ink);
+      }
+      .step .mini-stats {
+        display: flex;
+        gap: 28px;
+        margin-top: 24px;
+        flex-wrap: wrap;
+      }
+      .mini-stats .v {
+        font-family: var(--display);
+        font-size: 30px;
+        font-weight: 700;
+        color: var(--accent);
+      }
+      .mini-stats .l {
+        font-size: 12.5px;
+        color: var(--ink-soft);
+        max-width: 18ch;
+      }
+      .step .src {
+        font-size: 11.5px;
+        color: var(--ink-faint);
+        margin-top: 14px;
+      }
+
+      /* closing full-width */
+      .closing {
+        border-top: 1px solid var(--line);
+      }
+      .tiers {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 18px;
+        max-width: 1000px;
+        margin: 40px auto 0;
+        padding: 0 36px;
+      }
+      .tier {
+        background: var(--panel);
+        border: 1px solid var(--line);
+        border-radius: 16px;
+        padding: 26px 22px;
+      }
+      .tier.vip {
+        border-color: rgba(232, 98, 58, 0.4);
+      }
+      .tier .tname {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        font-family: var(--display);
+        font-weight: 600;
+        font-size: 18px;
+        margin-bottom: 6px;
+      }
+      .tier .star {
+        color: var(--accent);
+      }
+      .tier .cad {
+        font-size: 12.5px;
+        font-weight: 700;
+        text-transform: uppercase;
+        color: var(--accent);
+        margin-bottom: 12px;
+      }
+      .tier p {
+        font-size: 14px;
+        color: var(--ink-soft);
+      }
+      .closing .center {
+        text-align: center;
+        max-width: 620px;
+        margin: 0 auto;
+        padding: 80px 36px 0;
+      }
+      .closing .center .tag {
+        font-size: 12px;
+        font-weight: 700;
+        letter-spacing: 0.06em;
+        text-transform: uppercase;
+        color: var(--accent);
+        margin-bottom: 12px;
+      }
+      .closing h2 {
+        font-family: var(--display);
+        font-weight: 700;
+        font-size: clamp(28px, 3.4vw, 40px);
+        letter-spacing: -0.02em;
+        margin-bottom: 14px;
+      }
+      .closing .lead {
+        font-size: 18px;
+        color: var(--ink-soft);
+      }
+
+      .final {
+        text-align: center;
+        padding: 80px 36px 50px;
+      }
+      .final .signup {
+        justify-content: center;
+        margin: 24px auto 0;
+      }
+      .perks {
+        display: flex;
+        gap: 22px;
+        justify-content: center;
+        flex-wrap: wrap;
+        margin-top: 24px;
+      }
+      .perk {
+        font-size: 13.5px;
+        color: var(--ink-soft);
+        display: flex;
+        align-items: center;
+        gap: 7px;
+      }
+      .perk .ic {
+        color: var(--teal);
+        font-weight: 700;
+      }
+      footer {
+        border-top: 1px solid var(--line);
+        padding: 26px 0;
+        text-align: center;
+        font-size: 13px;
+        color: var(--ink-faint);
+      }
+
+      @keyframes blink {
+        0%,
+        100% {
+          opacity: 1;
+        }
+        50% {
+          opacity: 0.3;
+        }
+      }
+
+      /* mobile-only caption shown under each app screen (hidden on desktop) */
+      .m-cap {
+        display: none;
+      }
+
+      /* ============================================================
+         MOBILE (≤900px): drop the sticky/scene-swap split entirely.
+         Hero + form first, then each app screen stacks vertically as
+         its own card with a caption above it. Linear, readable.
+         ============================================================ */
+      @media (max-width: 900px) {
+        /* nav stays at the top of the page, not pinned to the viewport */
+        nav {
+          position: absolute;
+        }
+
+        /* flex column so we can order hero first, then the app screens */
+        .split {
+          display: flex;
+          flex-direction: column;
+        }
+        .right {
+          order: 1;
+          padding-bottom: 0;
+        }
+        .left {
+          order: 2;
+        }
+
+        /* left becomes a plain vertical stack of screens, no dark stage */
+        .left {
+          position: static;
+          height: auto;
+          display: block;
+          background: transparent;
+          overflow: visible;
+          padding: 0 20px;
+        }
+        .left::before {
+          display: none;
+        }
+
+        /* the outer phone wrapper just becomes a transparent container */
+        .phone {
+          width: auto;
+        }
+        .phone-body {
+          background: transparent;
+          border-radius: 0;
+          padding: 0;
+          box-shadow: none;
+        }
+        .phone-screen {
+          background: transparent;
+          border-radius: 0;
+          height: auto;
+          overflow: visible;
+        }
+        /* the single shared header/notch is hidden — each m-screen gets its own */
+        .notch,
+        .ps-top,
+        .ps-sub {
+          display: none;
+        }
+
+        /* each scene = one feature block: caption (on the page) + its own phone */
+        .scene {
+          position: static;
+          opacity: 1;
+          transform: none;
+          pointer-events: auto;
+          padding: 0;
+          margin: 0 0 44px;
+          background: transparent;
+          border: none;
+          box-shadow: none;
+        }
+
+        /* the phone mock-up for this scene — real device chrome like the desktop */
+        .m-screen {
+          position: relative;
+          /* constrain width so the body keeps a phone-like ~1:2 proportion
+             instead of stretching wide and looking squat */
+          width: 300px;
+          max-width: 100%;
+          min-height: 560px;
+          margin: 0 auto;
+          background: var(--bg);
+          border: 11px solid #000;
+          border-radius: 46px;
+          padding: 30px 0 20px;
+          overflow: hidden;
+          box-shadow:
+            0 30px 60px -28px rgba(0, 0, 0, 0.55),
+            0 0 0 1px rgba(0, 0, 0, 0.08);
+        }
+        /* notch */
+        .m-screen::before {
+          content: "";
+          position: absolute;
+          top: 0;
+          left: 50%;
+          transform: translateX(-50%);
+          width: 120px;
+          height: 22px;
+          background: #000;
+          border-radius: 0 0 14px 14px;
+          z-index: 6;
+        }
+
+        /* caption sits above the phone, on the page background — clearly separate */
+        .m-cap {
+          display: block;
+          padding: 0 4px 16px;
+          font-size: 14.5px;
+          line-height: 1.5;
+          color: var(--ink-soft);
+        }
+        .m-cap .m-tag {
+          font-size: 12px;
+          font-weight: 700;
+          letter-spacing: 0.06em;
+          text-transform: uppercase;
+          color: var(--accent);
+          margin-bottom: 8px;
+        }
+        .m-cap b {
+          display: block;
+          font-family: var(--display);
+          font-weight: 700;
+          font-size: 19px;
+          line-height: 1.2;
+          color: var(--ink);
+          margin-bottom: 6px;
+          letter-spacing: -0.01em;
+        }
+
+        /* the voice bar sits in flow at the bottom of scene 1's card */
+        .voice {
+          position: static;
+          margin: 4px 16px 4px;
+        }
+        .voice .vlabel {
+          display: none;
+        }
+
+        /* first element inside each phone screen — no extra top gap (padding handles it) */
+        .ct-head,
+        .scene-head,
+        .onb-banner {
+          margin-top: 0;
+        }
+
+        /* keep the hero/form, but drop the desktop narrative steps — captions replace them */
+        .panel-intro {
+          min-height: auto;
+          padding: 76px 20px 8px;
+        }
+        .step {
+          display: none;
+        }
+
+        .tiers {
+          grid-template-columns: 1fr;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <nav>
+      <div class="logo"><span class="dot"></span>PulseDeck</div>
+    </nav>
+
+    <div class="split">
+      <!-- LEFT: sticky phone with swappable scenes -->
+      <div class="left" id="stage">
+        <div class="phone">
+          <div class="phone-body">
+            <div class="phone-screen">
+              <div class="notch"></div>
+              <div class="ps-top">
+                <div class="ttl">PulseDeck</div>
+                <div class="dotmenu">•••</div>
+              </div>
+              <div class="ps-sub">
+                <span class="spark">✦</span>
+                <span id="sceneSub">Day one — already useful</span>
+              </div>
+
+              <!-- scene 0: onboarding / day one -->
+              <div class="scene on" data-scene="0">
+                <div class="m-cap">
+                  <div class="m-tag">Day one</div>
+                  <b>Useful before you've typed a thing.</b>
+                  Import your contacts in one tap — PulseDeck instantly surfaces
+                  everyone you haven't touched in months.
+                </div>
+                <div class="m-screen">
+                  <div class="onb-banner">
+                    <div class="big">312 contacts imported</div>
+                    <div class="small">
+                      From your phone &amp; CRM — in one tap
+                    </div>
+                  </div>
+                  <div class="scene-head" style="margin-top: 4px">
+                    Already need a nudge <span class="c">80</span>
+                  </div>
+                  <div class="trow">
+                    <div class="av" style="background: #888e96">
+                      <img
+                        src="https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=80&h=80&fit=crop&crop=faces"
+                        alt="Ray K."
+                        loading="lazy"
+                      />
+                    </div>
+                    <div class="info">
+                      <div class="nm">Ray K.</div>
+                      <div class="why">No contact in 11 months</div>
+                    </div>
+                    <div class="rtag time">Say hi</div>
+                  </div>
+                  <div class="trow">
+                    <div class="av" style="background: #888e96">
+                      <img
+                        src="https://images.unsplash.com/photo-1438761681033-6461ffad8d80?w=80&h=80&fit=crop&crop=faces"
+                        alt="Dana M."
+                        loading="lazy"
+                      />
+                    </div>
+                    <div class="info">
+                      <div class="nm">Dana M.</div>
+                      <div class="why">No contact in 7 months</div>
+                    </div>
+                    <div class="rtag time">Say hi</div>
+                  </div>
+                  <div class="trow">
+                    <div class="av" style="background: #888e96">
+                      <img
+                        src="https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=80&h=80&fit=crop&crop=faces"
+                        alt="Tom P."
+                        loading="lazy"
+                      />
+                    </div>
+                    <div class="info">
+                      <div class="nm">Tom P.</div>
+                      <div class="why">No contact in 5 months</div>
+                    </div>
+                    <div class="rtag time">Say hi</div>
+                  </div>
+                  <div class="onb-note">
+                    PulseDeck has work for you before you've written a single
+                    note.
+                  </div>
+                </div>
+              </div>
+
+              <!-- scene 1: note captured inside Aisha's contact -->
+              <div class="scene" data-scene="1">
+                <div class="m-cap">
+                  <div class="m-tag">Say one line</div>
+                  <b>Open the client. Say one line.</b>
+                  The note lives inside that contact, so it always lands on the
+                  right person — even when two clients share a name.
+                </div>
+                <div class="m-screen">
+                  <div class="ct-head">
+                    <div class="av">
+                      <img
+                        src="https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?w=120&h=120&fit=crop&crop=faces"
+                        alt="Aisha L."
+                        loading="lazy"
+                      />
+                    </div>
+                    <div class="who">
+                      <b>Aisha L.</b><span>Bought 2021 · referral</span>
+                    </div>
+                    <span class="vip">★ VIP</span>
+                  </div>
+                  <div class="ps-card">
+                    <div class="ps-label">You just said · on Aisha's note</div>
+                    <div class="ps-quote typing" id="typeLine"></div>
+                    <div class="ps-tags reveal" id="noteTags">
+                      <span class="ps-tag">Seller</span
+                      ><span class="ps-tag">Move-up buyer</span
+                      ><span class="ps-tag">New baby</span>
+                    </div>
+                  </div>
+                  <div class="ps-card ps-mini reveal" data-reveal="2">
+                    <div class="pin">↑</div>
+                    <div class="txt">
+                      <b>Follow-up timed</b>Late August, ahead of her move
+                    </div>
+                    <span class="auto">✦ Auto</span>
+                  </div>
+                  <div class="voice">
+                    <span class="vlabel"
+                      >Open Aisha → tap → talk. It saves to her.</span
+                    >
+                    <div class="rec"></div>
+                    <div class="wave">
+                      <span style="animation-delay: 0s"></span
+                      ><span style="animation-delay: 0.15s"></span
+                      ><span style="animation-delay: 0.3s"></span
+                      ><span style="animation-delay: 0.1s"></span
+                      ><span style="animation-delay: 0.25s"></span
+                      ><span style="animation-delay: 0.05s"></span
+                      ><span style="animation-delay: 0.2s"></span
+                      ><span style="animation-delay: 0.35s"></span
+                      ><span style="animation-delay: 0.12s"></span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- scene 2: today list -->
+              <div class="scene" data-scene="2">
+                <div class="m-cap">
+                  <div class="m-tag">Every morning</div>
+                  <b>One short list. The people worth a message today.</b>
+                  Five names, each with the reason it's there — a real
+                  opportunity, or just a friendly hello.
+                </div>
+                <div class="m-screen">
+                  <div class="scene-head">
+                    Today's follow-ups <span class="c">5 people</span>
+                  </div>
+                  <div class="trow">
+                    <div class="av" style="background: #e8623a">
+                      <img
+                        src="https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?w=80&h=80&fit=crop&crop=faces"
+                        alt="Aisha L."
+                        loading="lazy"
+                      />
+                    </div>
+                    <div class="info">
+                      <div class="nm">Aisha L.</div>
+                      <div class="why">Mentioned selling this month</div>
+                    </div>
+                    <div class="rtag ctx">Reach out</div>
+                  </div>
+                  <div class="trow">
+                    <div class="av" style="background: #1aa085">
+                      <img
+                        src="https://images.unsplash.com/photo-1519085360753-af0119f7cbe7?w=80&h=80&fit=crop&crop=faces"
+                        alt="Marcus R."
+                        loading="lazy"
+                      />
+                    </div>
+                    <div class="info">
+                      <div class="nm">Marcus R.</div>
+                      <div class="why">Lease ends in 6 weeks</div>
+                    </div>
+                    <div class="rtag ctx">Reach out</div>
+                  </div>
+                  <div class="trow">
+                    <div class="av" style="background: #888e96">
+                      <img
+                        src="https://images.unsplash.com/photo-1438761681033-6461ffad8d80?w=80&h=80&fit=crop&crop=faces"
+                        alt="Dana M."
+                        loading="lazy"
+                      />
+                    </div>
+                    <div class="info">
+                      <div class="nm">Dana M.</div>
+                      <div class="why">90 days since last touch</div>
+                    </div>
+                    <div class="rtag time">Say hi</div>
+                  </div>
+                  <div class="trow">
+                    <div class="av" style="background: #888e96">
+                      <img
+                        src="https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=80&h=80&fit=crop&crop=faces"
+                        alt="Tom P."
+                        loading="lazy"
+                      />
+                    </div>
+                    <div class="info">
+                      <div class="nm">Tom P.</div>
+                      <div class="why">Home anniversary this week</div>
+                    </div>
+                    <div class="rtag time">Say hi</div>
+                  </div>
+                  <div class="trow">
+                    <div class="av" style="background: #7a5fc7">
+                      <img
+                        src="https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=80&h=80&fit=crop&crop=faces"
+                        alt="Jen C."
+                        loading="lazy"
+                      />
+                    </div>
+                    <div class="info">
+                      <div class="nm">Jen C.</div>
+                      <div class="why">Asked to check back in spring</div>
+                    </div>
+                    <div class="rtag ctx">Reach out</div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- scene 3: opener drafted -->
+              <div class="scene" data-scene="3">
+                <div class="m-cap">
+                  <div class="m-tag">It hands you the opener</div>
+                  <b
+                    >A ready-to-send message that sounds like you remembered.</b
+                  >
+                  PulseDeck reads the client's whole history and drafts the
+                  opener. You review, tweak, and hit send.
+                </div>
+                <div class="m-screen">
+                  <div class="ps-card">
+                    <div class="ps-label">Draft ready for Aisha</div>
+                    <div class="ps-quote">
+                      "Hi Aisha! Hope the little one's keeping you busy. You
+                      mentioned looking to move up around now — want me to pull
+                      a few options?"
+                    </div>
+                  </div>
+                  <div class="ps-card ps-mini">
+                    <div class="pin">✦</div>
+                    <div class="txt">
+                      <b>Reads her whole history</b>Not just the last note
+                    </div>
+                  </div>
+                  <div
+                    class="voice"
+                    style="background: var(--accent); justify-content: center"
+                  >
+                    <span style="color: #fff; font-weight: 600; font-size: 14px"
+                      >You review · tweak · hit send</span
+                    >
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- RIGHT: scrolling narrative -->
+      <div class="right">
+        <div class="panel-intro" data-trigger="0">
+          <div class="eyebrow">
+            <span class="pulse"></span>Early access · Built for solo agents
+          </div>
+          <h1>Your past clients are <em>already a pipeline</em>.</h1>
+          <p class="sub">
+            PulseDeck remembers every past client so you don't have to — and
+            nudges you to reach out at the exact moment it matters. Say one line
+            after each call. It handles the rest.
+          </p>
+          <form class="signup" id="signupForm" novalidate>
+            <input
+              type="text"
+              id="name"
+              name="name"
+              placeholder="First name"
+              autocomplete="given-name"
+              required
+            />
+            <input
+              type="email"
+              id="email"
+              name="email"
+              placeholder="you@brokerage.com"
+              autocomplete="email"
+              required
+            />
+            <button type="submit">Claim early access</button>
+          </form>
+          <div class="form-msg" id="formMsg" role="status"></div>
+          <p class="form-note">
+            Free for early birds. No spam — just a heads-up when we open the
+            doors.
+          </p>
+        </div>
+
+        <div class="step" data-trigger="0">
+          <div class="num">1</div>
+          <div class="tag">Day one</div>
+          <h2>Useful before you've typed a thing.</h2>
+          <p>
+            Import your contacts from your phone or CRM in one tap. PulseDeck
+            instantly surfaces everyone you haven't touched in months — so it
+            has work for you on the very first open, long before your first
+            note. <strong>No cold, empty app to fill.</strong>
+          </p>
+        </div>
+
+        <div class="step" data-trigger="1">
+          <div class="num">2</div>
+          <div class="tag">Say one line</div>
+          <h2>Open the client. Say one line. That's the whole job.</h2>
+          <p>
+            Tap into a client's profile, hit the mic, and talk for ten seconds —
+            no forms or fields. From your messy sentence PulseDeck pulls the
+            intent, the timing, and the life event.
+            <strong>You do nothing else.</strong>
+          </p>
+        </div>
+
+        <div class="step" data-trigger="2">
+          <div class="num">3</div>
+          <div class="tag">Every morning</div>
+          <h2>One short list. The people worth a message today.</h2>
+          <p>
+            No overwhelming dashboard. PulseDeck hands you five names and tells
+            you <em>why</em> each is there — a real opportunity, or just a
+            friendly hello. Nudges are timed to what the client actually said,
+            not a rigid 90-day clock.
+          </p>
+          <div class="mini-stats">
+            <div>
+              <div class="v">66%</div>
+              <div class="l">
+                of sellers find their agent by referral or past relationship
+              </div>
+            </div>
+            <div>
+              <div class="v">26%</div>
+              <div class="l">
+                actually return to the agent they worked with before
+              </div>
+            </div>
+          </div>
+          <div class="src">
+            Source: NAR Profile of Home Buyers &amp; Sellers, 2024–2025
+          </div>
+        </div>
+
+        <div class="step" data-trigger="3">
+          <div class="num">4</div>
+          <div class="tag">It hands you the opener</div>
+          <h2>A ready-to-send message that sounds like you remembered.</h2>
+          <p>
+            When the moment comes, PulseDeck reads Aisha's
+            <strong>whole history</strong> — not just the last note — and drafts
+            an opener. You review, tweak, and hit send.
+            <strong
+              >87% of sellers say they'd use their agent again; only 26%
+              do.</strong
+            >
+            This is how you become one of the 26%.
+          </p>
+        </div>
+      </div>
+    </div>
+
+    <!-- closing full-width -->
+    <div class="closing">
+      <div class="center">
+        <div class="tag">Not everyone gets the same rhythm</div>
+        <h2>Your referral sources shouldn't wait as long as a cold lead.</h2>
+        <p class="lead">
+          Set a tier yourself, or let PulseDeck suggest one from your notes.
+          Each tier gets its own default cadence — tweak any of them to fit how
+          you work.
+        </p>
+      </div>
+      <div class="tiers">
+        <div class="tier vip">
+          <div class="tname">
+            <span class="star">★</span> VIP &amp; referrals
+          </div>
+          <div class="cad">~ Every 30 days</div>
+          <p>
+            Past clients who send you business and the people you can't afford
+            to lose touch with. Nudged often, so the relationship keeps paying
+            off.
+          </p>
+        </div>
+        <div class="tier">
+          <div class="tname">Active</div>
+          <div class="cad">~ Every 90 days</div>
+          <p>
+            Clients with a real but not-yet-urgent reason to move. A steady
+            check-in keeps you top of mind for when the timing lands.
+          </p>
+        </div>
+        <div class="tier">
+          <div class="tname">Cold</div>
+          <div class="cad">~ Every 180 days</div>
+          <p>
+            No specific signal yet. A light touch every so often means nobody
+            quietly drops off your radar for good.
+          </p>
+        </div>
+      </div>
+
+      <div class="final" id="join">
+        <div
+          class="tag"
+          style="
+            font-size: 12px;
+            font-weight: 700;
+            letter-spacing: 0.06em;
+            text-transform: uppercase;
+            color: var(--accent);
+            margin-bottom: 12px;
+          "
+        >
+          Early access
+        </div>
+        <h2
+          style="
+            font-family: var(--display);
+            font-weight: 700;
+            font-size: clamp(28px, 3.4vw, 40px);
+            letter-spacing: -0.02em;
+            margin-bottom: 14px;
+          "
+        >
+          Be the agent who never goes quiet.
+        </h2>
+        <p
+          class="lead"
+          style="
+            font-size: 18px;
+            color: var(--ink-soft);
+            max-width: 48ch;
+            margin: 0 auto;
+          "
+        >
+          We're opening PulseDeck to a small first group of solo agents. Early
+          birds get it free, plus a direct line to shape what we build.
+        </p>
+        <form class="signup" id="signupForm2" novalidate>
+          <input
+            type="text"
+            name="name"
+            placeholder="First name"
+            autocomplete="given-name"
+            required
+          />
+          <input
+            type="email"
+            name="email"
+            placeholder="you@brokerage.com"
+            autocomplete="email"
+            required
+          />
+          <button type="submit">Claim early access</button>
+        </form>
+        <div class="form-msg" id="formMsg2" role="status"></div>
+        <div class="perks">
+          <div class="perk"><span class="ic">✓</span> Free for early birds</div>
+          <div class="perk"><span class="ic">✓</span> No credit card</div>
+          <div class="perk">
+            <span class="ic">✓</span> Help shape the product
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <footer>
+      <div
+        class="wrap"
+        style="max-width: 1160px; margin: 0 auto; padding: 0 24px"
+      >
+        © 2026 PulseDeck · Made for agents who'd rather be closing.<br /><a
+          href="mailto:nghiapham.itwork@gmail.com"
+          style="color: var(--accent); text-decoration: none"
+          >nghiapham.itwork@gmail.com</a
+        >
+      </div>
+    </footer>
+
+    <script>
+      // swap left-side scenes as the right side scrolls
+      const scenes = document.querySelectorAll(".scene");
+      const subs = [
+        "Day one — already useful",
+        "Filed from one sentence",
+        "Your morning list, ready",
+        "Opener drafted for you",
+      ];
+      const subEl = document.getElementById("sceneSub");
+
+      // typing effect for the "you just said" line (scene 1)
+      const TYPE_TEXT =
+        '"Just spoke to Aisha — selling in September after the baby, wants something bigger in the same school district."';
+      const typeEl = document.getElementById("typeLine");
+      let typeTimer = null;
+      function runTyping() {
+        if (!typeEl) return;
+        clearTimeout(typeTimer);
+        typeEl.textContent = "";
+        typeEl.classList.add("typing");
+        document
+          .querySelectorAll('[data-scene="1"] .reveal')
+          .forEach((r) => r.classList.remove("show"));
+        let i = 0;
+        (function step() {
+          if (i <= TYPE_TEXT.length) {
+            typeEl.textContent = TYPE_TEXT.slice(0, i);
+            i += 2; // 2 chars/tick for a snappy transcribe feel
+            typeTimer = setTimeout(step, 22);
+          } else {
+            typeEl.textContent = TYPE_TEXT;
+            typeEl.classList.remove("typing");
+            // reveal the extracted tags + auto cards in sequence
+            document
+              .querySelectorAll('[data-scene="1"] .reveal')
+              .forEach((r, k) => {
+                setTimeout(() => r.classList.add("show"), 180 + k * 220);
+              });
+          }
+        })();
+      }
+
+      let current = -1;
+      function show(i) {
+        if (i === current) return;
+        current = i;
+        scenes.forEach((s) => s.classList.toggle("on", +s.dataset.scene === i));
+        if (subs[i]) subEl.textContent = subs[i];
+        if (i === 1) runTyping();
+        else clearTimeout(typeTimer);
+      }
+
+      const isMobile = window.matchMedia("(max-width: 900px)").matches;
+      if (isMobile) {
+        // mobile = linear layout: every scene is visible at once, so just
+        // fill the transcribed line and reveal the extracted cards statically
+        if (typeEl) {
+          typeEl.textContent = TYPE_TEXT;
+          typeEl.classList.remove("typing");
+        }
+        document
+          .querySelectorAll('[data-scene="1"] .reveal')
+          .forEach((r) => r.classList.add("show"));
+      } else {
+        // desktop = sticky split: swap scenes as the narrative steps scroll
+        const triggers = document.querySelectorAll("[data-trigger]");
+        const io = new IntersectionObserver(
+          (entries) => {
+            entries.forEach((e) => {
+              if (e.isIntersecting) {
+                show(+e.target.dataset.trigger);
+              }
+            });
+          },
+          { threshold: 0.5, rootMargin: "-20% 0px -20% 0px" },
+        );
+        triggers.forEach((t) => io.observe(t));
+      }
+
+      // logo is white over the dark phone section; switch to dark once that section scrolls past the nav
+      const navEl = document.querySelector("nav");
+      if (isMobile) {
+        // mobile has no dark stage — keep the logo dark over the light page
+        navEl.classList.add("scrolled");
+      } else {
+        const splitEl = document.querySelector(".split");
+        const navIO = new IntersectionObserver(
+          (entries) => {
+            navEl.classList.toggle("scrolled", !entries[0].isIntersecting);
+          },
+          { rootMargin: "-40px 0px 0px 0px", threshold: 0 },
+        );
+        navIO.observe(splitEl);
+      }
+
+      // Paste your Google Apps Script web-app URL here (ends in /exec).
+      // See backend/apps_script_waitlist.gs for the script + setup steps.
+      const ENDPOINT =
+        "https://script.google.com/macros/s/AKfycbxbCL1ndU3ehU2nhrHj7ysrnq3ywYUOL6ExnTiAwqZT2Hw7tm49IHxmVQpfteAequtl/exec";
+      function wire(formId, msgId) {
+        const form = document.getElementById(formId),
+          msg = document.getElementById(msgId);
+        if (!form) return;
+        form.addEventListener("submit", async function (e) {
+          e.preventDefault();
+          const data = Object.fromEntries(new FormData(form).entries());
+          const email = (data.email || "").trim(),
+            name = (data.name || "").trim();
+          if (!name) {
+            msg.textContent = "Please add your first name.";
+            msg.className = "form-msg err";
+            return;
+          }
+          if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) {
+            msg.textContent = "That email doesn't look right.";
+            msg.className = "form-msg err";
+            return;
+          }
+          const btn = form.querySelector("button");
+          btn.disabled = true;
+          btn.textContent = "Sending…";
+          try {
+            if (ENDPOINT) {
+              // Apps Script /exec 302-redirects to googleusercontent.com and
+              // sends no Access-Control-Allow-Origin header, so the browser
+              // blocks reading the response. We don't need to read it for a
+              // waitlist — send fire-and-forget with no-cors. The request
+              // still reaches Apps Script (row written, email sent); the
+              // response is just opaque to JS. text/plain avoids a preflight.
+              await fetch(ENDPOINT, {
+                method: "POST",
+                mode: "no-cors",
+                headers: { "Content-Type": "text/plain;charset=utf-8" },
+                body: JSON.stringify({ name, email, source: "landing_page" }),
+              });
+            } else {
+              await new Promise((r) => setTimeout(r, 500));
+              console.log("Captured:", { name, email });
+            }
+            form.reset();
+            msg.textContent =
+              "You're on the list, " + name + ". We'll be in touch soon.";
+            msg.className = "form-msg ok";
+          } catch (err) {
+            msg.textContent = "Something went wrong — try again in a moment.";
+            msg.className = "form-msg err";
+          } finally {
+            btn.disabled = false;
+            btn.textContent = "Claim early access";
+          }
+        });
+      }
+      wire("signupForm", "formMsg");
+      wire("signupForm2", "formMsg2");
+    </script>
+  </body>
+</html>
